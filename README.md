@@ -10,7 +10,7 @@
 
 ## Live Links & Repository
 * **GitHub Repository:** [https://github.com/kishanverma0001/Minor-project](https://github.com/kishanverma0001/Minor-project)
-* **Live Demo (Hosted):**[https://subsurface-ice-detection.onrender.com/]**
+* **Live Demo (Hosted):** (https://subsurface-ice-detection.onrender.com/)
 * **Local Live URLs:**
   * **Faustini Crater Prospecting & Rover Traversal (FastAPI + Node.js):** `http://127.0.0.1:3000`
   * **Lunar Subsurface Ice AI/ML Dashboard (Flask + Plotly):** `http://127.0.0.1:5050`
