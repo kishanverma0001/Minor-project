@@ -1,0 +1,9 @@
+{
+  "name": "faustini-lunar-ice-frontend",
+  "version": "1.0.0",
+  "description": "Node.js frontend for Faustini Crater Ice Prospecting & Rover Traversal connected to FastAPI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

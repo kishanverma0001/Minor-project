@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lunar Subsurface Ice Detection — Chandrayaan-2 AI Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-orb"></div>
+      <div>
+        <h1>Lunar South Polar Subsurface Ice Detection</h1>
+        <p class="subtitle">
+          Chandrayaan-2 DFSAR + OHRC + DEM Multi-Modal AI/ML Dashboard &bull;
+          <strong>Kishan Kumar Verma</strong> (24UADS1025) &amp; <strong>Rahul Jangid</strong> (24UADS1040) &bull; AI &amp; DS (Batch A2)
+        </p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="openDataLinksBtn">Data &amp; Download Links</button>
+      <button class="btn btn-secondary" id="openUploadBtn">Upload Custom Data</button>
+      <a class="btn btn-outline" href="/api/export_csv" id="exportCsvBtn">Export CSV Report</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Controls & Pipeline Bar -->
+    <section class="controls-panel card">
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="craterSelect">Target Lunar Crater</label>
+          <select id="craterSelect">
+            {% for cid, c in craters.items() %}
+            <option value="{{ cid }}">{{ c.name }} ({{ c.lat }}°, {{ c.lon }}°)</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="modelSelect">AI/ML Classifier</label>
+          <select id="modelSelect">
+            <option value="random_forest">Random Forest</option>
+            <option value="gradient_boosting">Gradient Boosting (XGBoost-style)</option>
+            <option value="svm">SVM (RBF Kernel)</option>
+            <option value="ensemble">Multi-Model Ensemble</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="solarSlider">Solar Grazing Angle: <span id="solarVal">1.50</span>°</label>
+          <input type="range" id="solarSlider" min="0.5" max="4.0" step="0.1" value="1.5" />
+        </div>
+
+        <div class="control-group action-col">
+          <button class="btn btn-primary" id="runBtn">
+            <span class="btn-dot"></span> Run AI Detection Pipeline
+          </button>
+        </div>
+      </div>
+
+      <div class="pipeline-strip">
+        <span class="pipe-step active">1. DFSAR + OHRC + DEM</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-step active">2. PSR &amp; Doubly Shadowed</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-step active">3. Radar &amp; Terrain Fusion</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-step active">4. AI/ML Classification</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-step active">5. Ice Probability &amp; Volume</span>
+      </div>
+    </section>
+
+    <!-- Crater Info Banner -->
+    <section class="crater-banner" id="craterBanner">
+      <div>
+        <strong id="bannerTitle">Shackleton Crater</strong>
+        <span id="bannerDesc">Loading crater telemetry...</span>
+      </div>
+      <div class="badge-group">
+        <span class="badge" id="evalModeBadge">Holdout Evaluation</span>
+        <span class="badge badge-accent" id="statusBadge">Ready</span>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">PSR / Doubly Shadowed Area</div>
+        <div class="kpi-value" id="kpiPsr">—</div>
+        <div class="kpi-sub" id="kpiPsrSub">—</div>
+      </div>
+      <div class="kpi-card highlight-cyan">
+        <div class="kpi-label">High-Confidence Ice Area</div>
+        <div class="kpi-value" id="kpiIceArea">—</div>
+        <div class="kpi-sub" id="kpiIceSub">—</div>
+      </div>
+      <div class="kpi-card highlight-amber">
+        <div class="kpi-label">Rocky High-CPR Filtered</div>
+        <div class="kpi-value" id="kpiRockyArea">—</div>
+        <div class="kpi-sub" id="kpiRockySub">False positives separated from ice</div>
+      </div>
+      <div class="kpi-card highlight-emerald">
+        <div class="kpi-label">Est. Subsurface Ice Volume</div>
+        <div class="kpi-value" id="kpiVolume">—</div>
+        <div class="kpi-sub" id="kpiVolumeSub">—</div>
+      </div>
+      <div class="kpi-card highlight-violet">
+        <div class="kpi-label">Model Accuracy / ROC-AUC</div>
+        <div class="kpi-value" id="kpiAccuracy">—</div>
+        <div class="kpi-sub" id="kpiAucSub">—</div>
+      </div>
+    </section>
+
+    <!-- Main Spatial Maps -->
+    <section class="maps-grid">
+      <div class="card map-card">
+        <div class="card-header">
+          <div>
+            <h2>AI/ML Output Map</h2>
+            <p class="card-sub">Subsurface ice probability, classified zones &amp; concentration</p>
+          </div>
+          <div class="tab-group" id="primaryMapTabs">
+            <button class="tab-btn active" data-layer="prob_map">Ice Probability</button>
+            <button class="tab-btn" data-layer="class_map">Ice vs Rocky Zones</button>
+            <button class="tab-btn" data-layer="concentration_map">Concentration (wt%)</button>
+          </div>
+        </div>
+        <div id="primaryMapPlot" class="plot-box"></div>
+      </div>
+
+      <div class="card map-card">
+        <div class="card-header">
+          <div>
+            <h2>Multi-Modal Input &amp; Feature Layers</h2>
+            <p class="card-sub">Inspect Chandrayaan-2 DFSAR, OHRC, DEM &amp; PSR layers</p>
+          </div>
+          <div class="tab-group" id="secondaryMapTabs">
+            <button class="tab-btn active" data-layer="psr_combined">PSR &amp; Doubly Shadowed</button>
+            <button class="tab-btn" data-layer="dem">DEM Elevation</button>
+            <button class="tab-btn" data-layer="cpr_s">DFSAR CPR</button>
+            <button class="tab-btn" data-layer="dop">DFSAR DOP</button>
+            <button class="tab-btn" data-layer="ohrc">OHRC Albedo</button>
+            <button class="tab-btn" data-layer="slope_deg">Slope (°)</button>
+          </div>
+        </div>
+        <div id="secondaryMapPlot" class="plot-box"></div>
+      </div>
+    </section>
+
+    <!-- Analytics & Model Evaluation -->
+    <section class="analytics-grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>AI/ML Model Comparison</h2>
+            <p class="card-sub">Accuracy, Precision, Recall, F1 &amp; ROC-AUC</p>
+          </div>
+        </div>
+        <div id="modelCompPlot" class="plot-box-sm"></div>
+        <div class="table-wrap">
+          <table class="metrics-table" id="metricsTable">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1</th>
+                <th>ROC-AUC</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Fused Feature Importance</h2>
+            <p class="card-sub">Contribution of radar, optical, PSR &amp; terrain features</p>
+          </div>
+        </div>
+        <div id="featureImpPlot" class="plot-box-sm"></div>
+        <div class="signature-box" id="signatureBox">
+          <h3>Radar Signature Discrimination (Ice vs Rocky Terrain)</h3>
+          <div class="sig-row">
+            <span>Ice-Bearing Zones:</span>
+            <strong id="sigIce">CPR — | DOP —</strong>
+          </div>
+          <div class="sig-row">
+            <span>Rocky High-CPR Zones:</span>
+            <strong id="sigRock">CPR — | DOP —</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Upload Custom Data Modal -->
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Upload Real Crater Data (GeoTIFF / PNG / NPY / CSV)</h2>
+        <button class="close-btn" data-close="uploadModal">&times;</button>
+      </div>
+      <form id="uploadForm">
+        <p class="modal-note">
+          Upload aligned or raw rasters for any Lunar South Polar crater. The pipeline automatically resizes, normalizes, extracts PSR &amp; terrain features, and runs AI inference.
+        </p>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>1. Lunar DEM Raster (Required) *</label>
+            <input type="file" name="dem_file" accept=".tif,.tiff,.jp2,.img,.png,.jpg,.npy,.csv" required />
+          </div>
+          <div class="form-field">
+            <label>2. DFSAR CPR Map (Required) *</label>
+            <input type="file" name="cpr_file" accept=".tif,.tiff,.png,.jpg,.npy,.csv" required />
+          </div>
+          <div class="form-field">
+            <label>3. OHRC Optical Imagery (Optional)</label>
+            <input type="file" name="ohrc_file" accept=".tif,.tiff,.png,.jpg,.npy,.csv" />
+          </div>
+          <div class="form-field">
+            <label>4. DFSAR DOP Map (Optional)</label>
+            <input type="file" name="dop_file" accept=".tif,.tiff,.png,.jpg,.npy,.csv" />
+          </div>
+          <div class="form-field">
+            <label>Pixel Resolution (meters/pixel)</label>
+            <input type="number" name="pixel_size_m" value="100" min="5" max="1000" />
+          </div>
+          <div class="form-field">
+            <label>Solar Elevation Angle (deg)</label>
+            <input type="number" name="solar_elevation_deg" value="1.5" step="0.1" min="0.2" max="5.0" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="uploadModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Upload &amp; Run AI Analysis</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Data Requirements & Official Download Links Modal -->
+  <div class="modal-backdrop" id="dataLinksModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Required Datasets &amp; Official Download Portals</h2>
+        <button class="close-btn" data-close="dataLinksModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="data-card">
+          <h3>1. Chandrayaan-2 DFSAR (Dual-Frequency SAR)</h3>
+          <p><strong>What you need:</strong> L-band &amp; S-band Stokes/polarimetric products (Level-2 calibrated) to compute <code>CPR = SC / OC</code> and <code>DOP</code>. Target South Pole craters (85°S–90°S).</p>
+          <ul>
+            <li><a href="https://pradan.issdc.gov.in/ch2/" target="_blank" rel="noopener">ISRO PRADAN Chandrayaan-2 Archive</a> (Free registration required)</li>
+            <li><a href="https://pradan.issdc.gov.in/ch2/protected/browse.xhtml?id=sar" target="_blank" rel="noopener">PRADAN DFSAR Direct Browser</a></li>
+            <li><a href="https://chmapbrowse.issdc.gov.in/" target="_blank" rel="noopener">CH2 MapBrowse (Visual Footprint Search)</a></li>
+          </ul>
+        </div>
+        <div class="data-card">
+          <h3>2. Chandrayaan-2 OHRC (Orbiter High Resolution Camera)</h3>
+          <p><strong>What you need:</strong> High-resolution panchromatic optical images (~0.25 m/px) for surface morphology, boulder/rock context, and secondary-scattered illumination inside PSRs.</p>
+          <ul>
+            <li><a href="https://chmapbrowse.issdc.gov.in/" target="_blank" rel="noopener">CH2 MapBrowse (Filter Payload: OHRC)</a></li>
+            <li><a href="https://pradan.issdc.gov.in/ch2/" target="_blank" rel="noopener">ISRO PRADAN Portal</a></li>
+          </ul>
+        </div>
+        <div class="data-card">
+          <h3>3. Lunar South Polar DEM (Digital Elevation Model)</h3>
+          <p><strong>What you need:</strong> GeoTIFF elevation raster (5m–100m/pixel) for 80°S–90°S (e.g., Shackleton, Shoemaker, Haworth) to compute PSR ray-casting, slope, and roughness.</p>
+          <ul>
+            <li><a href="https://astrogeology.usgs.gov/" target="_blank" rel="noopener">USGS Astrogeology Astropedia (LRO LOLA South Pole DEM GeoTIFF)</a></li>
+            <li><a href="https://pds-geosciences.wustl.edu/missions/lro/lola.htm" target="_blank" rel="noopener">NASA PDS Geosciences Node (LRO LOLA Gridded Data Records)</a></li>
+            <li><a href="https://pgda.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA PGDA (High-Res 5m/px South Pole COGs)</a></li>
+            <li><a href="https://ode.rsl.wustl.edu/" target="_blank" rel="noopener">Lunar Orbital Data Explorer (ODE)</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close="dataLinksModal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

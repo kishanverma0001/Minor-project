@@ -1,0 +1,2 @@
+total_time_hours,total_time_days,total_distance_km,effective_speed_kmh,feasibility,battery,min_battery,charging_stops,time_in_low_power_h,max_shadow_streak_h,total_solar_generated_Wh,total_energy_consumed_Wh,path_id
+127.4,5.31,26.09,0.205,Marginal — recovered from multiple low-power episodes,2056.3,1746.9,5,99.04,77.7,2469.2,15657.1,1

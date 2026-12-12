@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faustini Crater — Lunar Ice Prospecting &amp; Rover Traversal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="orb"></div>
+      <div>
+        <h1>Faustini Crater — Shadowed Ice Prospecting &amp; Rover Traversal</h1>
+        <p class="sub">FastAPI Backend + Node.js Frontend &bull; Priority 1–10 Candidates, Best Landing Site &amp; Optimal Path</p>
+      </div>
+    </div>
+    <div class="status-pill" id="backendStatus">Connecting to FastAPI...</div>
+  </header>
+
+  <main class="layout">
+    <!-- KPI Row -->
+    <section class="kpis">
+      <div class="kpi">
+        <span class="kpi-label">Top Priority Candidate (#1)</span>
+        <strong id="kpiTopCand">—</strong>
+        <small id="kpiTopCandSub">—</small>
+      </div>
+      <div class="kpi kpi-green">
+        <span class="kpi-label">Best Landing Position (Rank #1)</span>
+        <strong id="kpiBestLanding">—</strong>
+        <small id="kpiBestLandingSub">—</small>
+      </div>
+      <div class="kpi kpi-cyan">
+        <span class="kpi-label">Optimal Traversal Path</span>
+        <strong id="kpiPathLen">—</strong>
+        <small id="kpiPathSub">—</small>
+      </div>
+      <div class="kpi kpi-amber">
+        <span class="kpi-label">Mission Energy &amp; Stops</span>
+        <strong id="kpiStops">—</strong>
+        <small id="kpiStopsSub">—</small>
+      </div>
+    </section>
+
+    <!-- Main Interactive Spatial Map + Official Figure Image -->
+    <section class="map-section">
+      <div class="card map-card">
+        <div class="card-head">
+          <div>
+            <h2>Interactive Spatial Map (South Polar Stereographic Coordinates)</h2>
+            <p class="muted">Priority 1–10 Shadowed Crater Candidates, Best Landing Site (#1) &amp; Rover Traversal Path</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="animateRoverBtn">Animate Rover</button>
+            <button class="btn" id="resetViewBtn">Reset View</button>
+          </div>
+        </div>
+
+        <div class="layer-toggles">
+          <label><input type="checkbox" id="toggleCandidates" checked /> Priority 1–10 Candidates</label>
+          <label><input type="checkbox" id="toggleLandings" checked /> All 10 Landing Sites</label>
+          <label><input type="checkbox" id="togglePath" checked /> Rover Traversal Path</label>
+          <label><input type="checkbox" id="toggleStops" checked /> Charging Stops (5)</label>
+          <label><input type="checkbox" id="toggleGrid" checked /> Coordinate Grid</label>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="spatialCanvas" width="880" height="540"></canvas>
+          <div class="tooltip" id="mapTooltip"></div>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot dot-p1"></i> Priority 1 (Highest Ice Prob.)</span>
+          <span><i class="dot dot-p2"></i> Priority 2–10 Candidates</span>
+          <span><i class="dot dot-best"></i> Best Landing Position (#1)</span>
+          <span><i class="dot dot-land"></i> Landing Ranks 2–10</span>
+          <span><i class="line-path"></i> Rover Traversal Path (26.09 km)</span>
+          <span><i class="dot dot-stop"></i> Charging Stops</span>
+        </div>
+      </div>
+
+      <!-- Official Faustini Figure Image Panel -->
+      <div class="card figure-card">
+        <div class="card-head">
+          <div>
+            <h2>Faustini Crater Map Image</h2>
+            <p class="muted">Select generated satellite/radar analysis figure</p>
+          </div>
+        </div>
+        <select id="figureSelect" class="figure-select"></select>
+        <div class="figure-frame">
+          <img id="figureImg" alt="Faustini Crater Analysis Figure" />
+        </div>
+        <div class="selected-inspector" id="selectedInspector">
+          <h3>Selection Inspector</h3>
+          <p class="muted">Click any Priority 1–10 candidate or Landing Rank on the map or tables below.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Tables -->
+    <section class="tables-grid">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Priority 1–10 Shadowed Crater / Ice Candidates</h2>
+            <p class="muted">From Faustini_top_10_landing_candidates.csv (sorted by lowest hazard / highest priority)</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="candidatesTable">
+            <thead>
+              <tr>
+                <th>Priority</th>
+                <th>Ice Prob.</th>
+                <th>Hazard</th>
+                <th>Slope (°)</th>
+                <th>Illum (%)</th>
+                <th>Safe Grids</th>
+                <th>Center (X, Y)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Landing Positions &amp; Rover Traversal Path Details</h2>
+            <p class="muted">From Faustini_rover_path_details.csv (Rank #1 is Best Possible Landing Position)</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="landingTable">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Path Length (km)</th>
+                <th>Accum. Cost</th>
+                <th>Start X (m)</th>
+                <th>Start Y (m)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
