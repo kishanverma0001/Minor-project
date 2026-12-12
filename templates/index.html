@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lunar Subsurface Ice Detection — Chandrayaan-2 AI Dashboard</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
   <header class="topbar">
@@ -20,6 +20,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <a class="btn btn-primary" href="/">&larr; Faustini Rover Map</a>
       <button class="btn btn-secondary" id="openDataLinksBtn">Data &amp; Download Links</button>
       <button class="btn btn-secondary" id="openUploadBtn">Upload Custom Data</button>
       <a class="btn btn-outline" href="/api/export_csv" id="exportCsvBtn">Export CSV Report</a>
@@ -288,6 +289,6 @@
     </div>
   </div>
 
-  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  <script src="/static/js/dashboard.js"></script>
 </body>
 </html>
